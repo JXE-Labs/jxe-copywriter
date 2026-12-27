@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""copywriter: turn a brief into copy for one purpose.
+
+usage: copywriter PURPOSE < brief.md > copy.txt
+       copywriter -l                               list purposes
+
+Drafts, lints and has a second, fresh model call review the draft; revises up to twice.
+Copy reaches stdout only when both checks pass. Everything else goes to stderr.
+
+COPY_LLM  command that reads a prompt on stdin and prints the reply
+          (default: claude, with your settings, tools and memory switched off)
+
+Exit 0 copy written, 1 no draft passed, 2 bad usage or engine failure, 3 the brief lacks facts.
+"""
+import importlib.machinery
+import importlib.util
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SECTIONS = {"product", "reader", "action", "facts", "voice", "raw copy", "samples", "constraints", "banned", "context"}
+DRAFTS = 3
+CLAUDE = 'claude -p --safe-mode --tools "" --no-session-persistence --system-prompt "Follow the instructions in the message. Reply with only what they ask for."'
+
+sys.dont_write_bytecode = True
+_loader = importlib.machinery.SourceFileLoader("copylint", str(HERE / "copylint"))
+copylint = importlib.util.module_from_spec(importlib.util.spec_from_loader("copylint", _loader))
+_loader.exec_module(copylint)
+
+
+def die(code, msg):
+    print(f"copywriter: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def ask(prompt):
+    cmd = shlex.split(os.environ.get("COPY_LLM") or CLAUDE)
+    try:
+        r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        die(2, f"engine: {e}")
+    if r.returncode or not r.stdout.strip():
+        die(2, f"engine exited {r.returncode} with no usable reply: {(r.stderr or r.stdout).strip()[:500]}")
+    return r.stdout.strip()
+
+
+def main():
+    purposes = copylint.table("purposes.tsv")
+    args = sys.argv[1:]
+    if args == ["-l"]:
+        for name, p in purposes.items():
+            print(f"{name}\t{p['recipe']}")
+        return
+    if len(args) != 1 or args[0] in ("-h", "--help"):
+        print(__doc__, file=sys.stdout if args else sys.stderr)
+        sys.exit(0 if args else 2)
+    if args[0] not in purposes:
+        die(2, f"unknown purpose {args[0]!r}, see copywriter -l")
+    name, p = args[0], purposes[args[0]]
+
+    brief = sys.stdin.read()
+    have = copylint.sections(brief)
+    if unknown := set(have) - SECTIONS:
+        die(2, "unknown section in the brief: " + ", ".join(sorted(unknown)) + "; use " + ", ".join(sorted(SECTIONS)))
+    missing = [s for s in ("reader", "action", "facts", "voice") if not have.get(s)]
+    if missing:
+        die(3, "the brief needs a filled section for: " + ", ".join(f"## {s.title()}" for s in missing))
+
+    limits = ", ".join(f"{kind} {n} {unit}" for (kind, unit), n in copylint.limits(name, have).items())
+    job = f"\n\n<purpose name=\"{name}\" limits=\"{limits}\">\n{p['recipe']}\n</purpose>\n\n<brief>\n{brief.strip()}\n</brief>\n"
+    write, critic = ((HERE / f).read_text(encoding="utf-8") + job for f in ("write.md", "critic.md"))
+
+    prompt = write
+    for n in range(1, DRAFTS + 1):
+        draft = ask(prompt)
+        if draft.startswith("NEEDS:"):
+            die(3, "the brief lacks facts this copy depends on\n" + draft)
+        found = copylint.lint(draft, name, brief)
+        notes = "\n".join(f'- {rule}: "{text}" ({fix})' for _, rule, text, fix in found)
+        if not found:
+            notes = ask(f"{critic}\n<copy>\n{draft}\n</copy>\n")
+            # Only an exact final PASS counts, so a rambling or cut-off review is a fail.
+            if notes.splitlines()[-1].strip() == "PASS":
+                print(draft)
+                return
+        print(f"--- draft {n} rejected by {'copylint' if found else 'critic'}\n{draft}\n\n{notes}\n", file=sys.stderr)
+        prompt = f"{write}\n<rejected-draft>\n{draft}\n</rejected-draft>\n\n<reasons>\n{notes}\n</reasons>\n\nWrite a new version that fixes every reason. Start again if the idea itself was the problem.\n"
+    die(1, f"no draft passed in {DRAFTS} tries; the reasons above usually point at the brief")
+
+
+if __name__ == "__main__":
+    main()

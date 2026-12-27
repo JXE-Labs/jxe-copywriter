@@ -1,0 +1,16 @@
+rule	pattern	fix
+ai-word	\b(unlock|elevat(e|es|ed|ing)|unleash|supercharg\w+|revolutioni[sz]\w+|reimagin\w+|redefin\w+|empower\w*|delve\w*|seamless(ly)?|effortless(ly)?|holistic|tapestry|testament to|game[- ]chang\w+|cutting[- ]edge|next[- ]level|state[- ]of[- ]the[- ]art|best[- ]in[- ]class|world[- ]class|meticulously|thoughtfully (made|crafted|designed)|indulge in|embrace the)\b	say the plain thing it stands for
+jargon	\b(leverag(e|es|ed|ing)|synerg\w+|utili[sz]\w+|incentivi[sz]\w+|impactful|value[- ]add(ed)?|learnings|robust solution)\b	use the word you would say aloud
+bloat	\b(in order to|despite the fact that|when it comes to|at the end of the day|moving forward|continues to be|in terms of|it is important to|the fact that)\b	cut it
+stock-line	\b(look no further|say (goodbye|hello) to|in today's|in a world (where|of)|whether you're|we've got you covered|take your \w+( \w+)? to the next|like never before|the perfect (blend|balance|combination)|your journey|(starts|begins) here|we're (excited|thrilled) to)\b	write a line only this product could use
+stock-headline	\w+, (bottled|perfected|simplified|refined|delivered|uncomplicated|made (simple|easy))[.!]?\s*$	write a line only this product could use
+not-x-but-y	\b(not (just|only|merely|simply)\b|((is|are|was|does|do)n't|it's not|this is not)\b[^.!?\n]{1,50}[.,;:] (it's|it is|they're|this is)\b)	state what it is and drop the contrast
+no-no-just	\bno [^.!?\n]{1,30}[.,] no [^.!?\n]{1,30}[.,] (just|only)\b	state what is there
+self-answer	\bthe (result|best part|catch|secret|truth|difference)\?	make the statement
+dash	\u2014|\s\u2013\s	use a full stop or a comma
+fake-urgency	\b(hurry|act (now|fast)|last chance|don't miss( out)?|limited[- ]time|while (stocks?|supplies) lasts?|selling (out )?fast|almost gone|today only|before it's too late)\b	give the real date or quantity from the brief, or nothing
+empty-superlative	(#1\b|\b(the (best|finest|ultimate|perfect)|number one|unrivall?ed|unparallell?ed|unmatched|second to none|miracle|magical?|guaranteed results)\b)	give the fact that would make a reader say this
+shouting	!\s*!|!.*!|\b[A-Z]{4,}\s+[A-Z]{4,}\b	one exclamation mark at most, no capitals for volume
+label	(?i)^\s*(\W*)(headline|subhead(line)?|subject( line)?|button|cta|body|option \d|variant \d|version \d)(\W*):	output the copy alone
+markup	\*\*|^#{1,6} |^```|^\s*\[[^\]]+\]\s*$	plain text only
+placeholder	\[[^\]\n]*\]|\b(lorem ipsum|TBD|TODO|XXX?)\b|\bNEEDS:	fill it from the brief

@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""copylint: check copy for machine tells, broken limits, banned phrases and invented numbers.
+
+usage: copylint [-p PURPOSE] [-b BRIEF] [FILE ...]     (reads stdin without FILE)
+
+One finding per line, `file:line: rule: "text" (fix)`.
+Exit 0 clean, 1 findings, 2 bad usage.
+"""
+import argparse
+import csv
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MAX_SENTENCE = 30
+NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?%?")
+SOURCES = ("product", "reader", "action", "facts", "context")  # sections whose numbers may appear in copy
+LIMIT = re.compile(r"(max|min) (lines|words|chars):\s*(\d+)", re.I)
+INCLUDE = re.compile(r"must include:\s*(.+)", re.I)
+
+
+def table(name):
+    with open(HERE / name, encoding="utf-8", newline="") as f:
+        rows = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+        return {next(iter(r.values())): r for r in rows}
+
+
+def sections(brief):
+    """Split a brief into {lowercase '## ' heading: body}."""
+    parts = re.split(r"(?m)^##[ \t]+(.+?)[ \t]*$", re.sub(r"(?s)<!--.*?-->", "", brief))
+    return {h.lower(): b.strip() for h, b in zip(parts[1::2], parts[2::2])}
+
+
+def bullets(body):
+    return [m.strip().strip("\"'") for m in re.findall(r"(?m)^\s*[-*]\s+(.+)$", body)]
+
+
+def straight(text):
+    return text.replace("\u2019", "'").replace("\u2018", "'")
+
+
+def numbers(text):
+    return {n.replace(",", "") for n in NUMBER.findall(text)}
+
+
+def limits(purpose, brief):
+    """{(max|min, unit): n} from the purpose, overridden by the brief's constraints."""
+    row = table("purposes.tsv")[purpose] if purpose else {}
+    out = {("max", u): int(row[u]) for u in ("lines", "words", "chars") if int(row.get(u, 0))}
+    for b in bullets(brief.get("constraints", "")):
+        if m := LIMIT.fullmatch(b):
+            out[m[1].lower(), m[2].lower()] = int(m[3])
+    return out
+
+
+def lint(text, purpose=None, brief=None):
+    """Return [(line, rule, found, fix)]."""
+    text = straight(text).strip()
+    if not text:
+        return [(1, "empty", "", "write something")]
+    out = []
+    has_brief = brief is not None
+    brief = sections(straight(brief or ""))
+    facts = brief.get("facts", "").lower()
+    lines = text.splitlines()
+
+    for i, line in enumerate(lines, 1):
+        for rule, row in table("tells.tsv").items():
+            flags = 0 if rule in ("shouting", "placeholder") else re.I
+            for m in re.finditer(row["pattern"], line, flags):
+                # Product names and quoted reviews in the facts may use these words.
+                if m[0].strip().lower() in facts and m[0].strip():
+                    continue
+                out.append((i, rule, m[0].strip(), row["fix"]))
+        for s in re.split(r"(?<=[.!?])\s+", line):
+            if len(s.split()) > MAX_SENTENCE:
+                out.append((i, "long-sentence", " ".join(s.split()[:6]) + "...", f"split it, {MAX_SENTENCE} words at most"))
+        if has_brief:
+            for phrase in bullets(brief.get("banned", "")):
+                words = r"\s+".join(map(re.escape, phrase.split()))
+                if re.search(rf"(?<!\w){words}(?!\w)", line, re.I):
+                    out.append((i, "banned", phrase, "the brief bans this phrase"))
+            known = numbers(" ".join(brief.get(s, "") for s in SOURCES))
+            # shortcut: digits only, spelled-out numbers are left to the critic; add a word map if one slips through
+            for n in NUMBER.findall(re.sub(r"^\s*\d+[.)]\s", "", line)):
+                if n.replace(",", "") not in known:
+                    out.append((i, "unknown-number", n, "not in the brief, so it cannot be in the copy"))
+
+    for b in bullets(brief.get("constraints", "")):
+        m = INCLUDE.fullmatch(b)
+        if m and " ".join(m[1].strip("\"'").lower().split()) not in " ".join(text.lower().split()):
+            out.append((1, "missing", m[1], "the brief says it must be included"))
+    size = {"lines": sum(1 for l in lines if l.strip()), "words": len(text.split()), "chars": len(text)}
+    for (kind, unit), n in limits(purpose, brief).items():
+        if size[unit] > n if kind == "max" else size[unit] < n:
+            out.append((1, "too-long" if kind == "max" else "too-short", f"{size[unit]} {unit}", f"{kind} is {n}"))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="copylint", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-p", "--purpose", choices=table("purposes.tsv"), metavar="PURPOSE")
+    ap.add_argument("-b", "--brief")
+    ap.add_argument("files", nargs="*", default=["-"])
+    a = ap.parse_args()
+    bad = False
+    try:
+        brief = Path(a.brief).read_text(encoding="utf-8") if a.brief else None
+        for name in a.files:
+            text = sys.stdin.read() if name == "-" else Path(name).read_text(encoding="utf-8")
+            for line, rule, found, fix in lint(text, a.purpose, brief):
+                bad = True
+                print(f'{name}:{line}: {rule}: "{found}" ({fix})')
+    except (OSError, UnicodeDecodeError) as e:
+        sys.exit(print(f"copylint: {e}", file=sys.stderr) or 2)
+    sys.exit(bad)
+
+
+if __name__ == "__main__":
+    main()
