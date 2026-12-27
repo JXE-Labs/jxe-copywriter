@@ -1,5 +1,7 @@
 <!-- Reader, Action, Facts and Voice are required. Delete the optional sections you do not need.
      Awareness: what the reader already knows; the five stages are in principles.md. Left out, the writer infers it from Reader.
+     Customer words: real quotes from reviews, messages or calls, about the problem or the want. Never made up.
+     Heard before: what rivals already promise this reader. No brand names needed.
      Raw copy: a draft to rewrite. Its claims count only if Facts repeats them.
      Samples: writing whose voice you want matched.
      Constraints: anything binding. Code enforces "max|min chars|words|lines: N" and "must include: text"; the reviewer checks the rest. -->
@@ -27,6 +29,15 @@ Buy the lunchbox
 ## Voice
 Plain, dry, a little wry. Sounds like another parent at the gate.
 Not cute, not corporate.
+
+## Customer words
+- "her library book came home soaked, I had to pay for it"
+- "I put every box in a plastic bag now, like an idiot"
+- "leakproof till you put anything wet in it"
+
+## Heard before
+- 100% leakproof
+- Fun designs kids love
 
 ## Raw copy
 Introducing the ultimate leakproof lunchbox! Say goodbye to messy bags. With 3 sealed compartments, lunch stays fresh for 12 hours.

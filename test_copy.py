@@ -146,6 +146,10 @@ class Pipeline(unittest.TestCase):
         for cmd in ("false", "true", "/no/such/engine"):
             self.assertEqual(run("copywriter", "headline", stdin=BRIEF, COPY_LLM=cmd).returncode, 2, cmd)
 
+    def test_customer_words_are_not_evidence(self):
+        b = "## Facts\n- One seal\n## Customer words\n- \"lost 40 books\"\n"
+        self.assertIn("unknown-number", lint("40 books saved.", brief=b)[1])
+
     def test_misspelt_section(self):
         r, calls = self.engine([GOOD], ["PASS"], brief=BRIEF + "\n## Constraint\n- max words: 3\n")
         self.assertEqual((r.returncode, r.stdout, calls), (2, "", []))

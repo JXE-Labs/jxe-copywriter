@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SECTIONS = {"product", "reader", "awareness", "action", "facts", "voice", "raw copy", "samples", "constraints", "banned", "context"}
+SECTIONS = {"product", "reader", "awareness", "action", "facts", "voice", "raw copy", "customer words", "heard before", "samples", "constraints", "banned", "context"}
 DRAFTS = 3
 CLAUDE = 'claude -p --safe-mode --tools "" --no-session-persistence --system-prompt "Follow the instructions in the message. Reply with only what they ask for."'
 
@@ -87,6 +87,8 @@ def main():
     if missing:
         die(3, "the brief needs a filled section for: " + ", ".join(f"## {s.title()}" for s in missing))
 
+    if not have.get("customer words"):
+        print("copywriter: no ## Customer words in the brief. Real ones improve copy more than anything else here", file=sys.stderr)
     size = {"EDIT": [], "BLOCK": []}
     for (kind, unit), (n, level) in copylint.limits(name, have).items():
         size[level].append(f"{kind} {n} {unit}")

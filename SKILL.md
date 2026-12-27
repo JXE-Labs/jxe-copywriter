@@ -14,6 +14,8 @@ Commands live beside this file. Run them by full path.
 1. **Pick the purpose.** `copywriter -l` lists them with the job each one does. One slot is one purpose: a hero is `headline`, then `subhead`, then `button`.
 2. **Write the brief** in the shape of `brief.example.md`.
    - `Reader`, `Awareness`: who they are and what they already know. This decides how the copy opens, so it matters most.
+   - `Customer words`: what buyers actually say, copied exactly. This improves the copy more than anything else in the brief. Look in the user's reviews, support messages, survey answers and call notes, then ask the user. Pick lines that name a moment, a cost or a workaround ("I put every box in a plastic bag now"). If there are none, leave it out: invented quotes give you invented customers.
+   - `Heard before`: what rivals already promise this reader, so the copy does not repeat it.
    - `Facts`: word for word from the user or their files, with sources and limits.
    - `Raw copy`, `Samples`, `Constraints`, `Banned`: whatever the user gave you.
    - `Context`: copy already written for the same page, so slots carry on from each other.

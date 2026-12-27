@@ -15,6 +15,8 @@ pbpaste | ./copylint                             # check any text
 |---|---|---|
 | Awareness | What the reader already knows, which decides how the copy opens | optional |
 | Reader, Action, Facts, Voice | Who it is for, what they should do, what is true, how it sounds | required |
+| Customer words | Real quotes from reviews, messages or calls. The most useful thing you can add | optional |
+| Heard before | What rivals already promise this reader | optional |
 | Raw copy | A draft to rewrite | optional |
 | Samples | Writing whose voice to match | optional |
 | Constraints | `max chars: 60`, `min words: 20`, `must include: free returns`, or any rule in words | optional |
