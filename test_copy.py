@@ -39,10 +39,24 @@ class Lint(unittest.TestCase):
             "markup": "**Lunch**", "placeholder": "Rated [score] by parents.", "banned": "A Leakproof box.",
             "unknown-number": "Holds 900 ml.", "long-sentence": "word " * 31 + ".", "empty": " \n",
         }
+        blocking = {"label", "markup", "placeholder", "fake-urgency", "banned", "unknown-number", "empty"}
         for rule, text in cases.items():
             code, out = lint(text)
-            self.assertEqual(code, 1, rule)
-            self.assertIn(f" {rule}: ", out)
+            level = "BLOCK" if rule in blocking else "EDIT"
+            self.assertIn(f" {level}: {rule}: ", out)
+            self.assertEqual(code, int("BLOCK" in out), rule)
+
+    def test_disguised_bans_and_spelled_figures(self):
+        b = "## Facts\n- 84% of 32 people agreed after twenty-four hours\n## Banned\n- clinically proven\n- spill-proof\n"
+        for text in ("Clinically-proven.", "Clinically  proven.", "Spillproof.", "Spill proof."):
+            self.assertIn("BLOCK: banned", lint(text, brief=b)[1], text)
+        for text in ("Ninety percent agreed.", "Nine out of ten agreed.", "Lasts fifteen hours.", "Ninety-nine users."):
+            self.assertIn("BLOCK: unknown-number", lint(text, brief=b)[1], text)
+        for text in ("84 percent agreed.", "Eighty-four percent of thirty-two people.", "24 hours later.", "One use, ten fingers."):
+            self.assertEqual(lint(text, brief=b), (0, ""), text)
+
+    def test_ratio_does_not_pass_on_a_matching_price(self):
+        self.assertIn("BLOCK: unknown-number", lint("Nine out of ten agreed.", brief="## Facts\n- $9 a month\n")[1])
 
     def test_limits_follow_purpose(self):
         self.assertIn("too-long", lint("Buy this very nice steel lunchbox", "-p", "button")[1])
@@ -92,14 +106,31 @@ class Pipeline(unittest.TestCase):
         r, calls = self.engine([GOOD], ["ok\nPASS"])
         self.assertEqual((r.returncode, r.stdout, calls), (0, GOOD + "\n", ["writer", "critic"]))
 
-    def test_lint_failure_skips_critic_then_recovers(self):
-        r, calls = self.engine(["Elevate lunch.", GOOD], ["PASS"])
+    def test_lint_block_skips_critic_then_recovers(self):
+        r, calls = self.engine(["Holds 900 ml.", GOOD], ["PASS"])
         self.assertEqual((r.returncode, r.stdout, calls), (0, GOOD + "\n", ["writer", "writer", "critic"]))
 
-    def test_fails_closed(self):
-        for verdict in ("FAIL", "It could PASS", "PASS\nbut fix the ending", "pass"):
+    def test_blocks_fail_closed(self):
+        for verdict in ('BLOCK: "x" | no fact | cut\nFAIL', 'BLOCK: "x" | no fact | cut\nPASS', "FAIL", "It could PASS", "PASS\nbut fix the ending"):
             r, calls = self.engine([GOOD], [verdict])
             self.assertEqual((r.returncode, r.stdout, len(calls)), (1, "", 6), verdict)
+            self.assertIn("NOT safe to publish", r.stderr)
+
+    def test_edits_get_one_revision_then_ship_with_notes(self):
+        edit = 'EDIT: "x" | dull | sharpen\nPASS'
+        r, calls = self.engine(["First.", "Second.", "Third."], [edit], brief=LINT_BRIEF)
+        self.assertEqual((r.returncode, r.stdout, len(calls)), (0, "Second.\n", 4))
+        self.assertIn('EDIT: "x"', r.stderr)
+
+    def test_polish_that_breaks_the_truth_falls_back(self):
+        r, _ = self.engine(["First.", "Holds 900 ml.", "Third."], ['EDIT: "x" | dull | sharpen\nPASS'], brief=LINT_BRIEF)
+        self.assertEqual((r.returncode, r.stdout), (0, "First.\n"))
+
+    def test_house_size_advises_and_constraint_binds(self):
+        long = "Each compartment has its own silicone seal and that is the whole of the story"
+        self.assertEqual(self.engine([long], ["PASS"])[0].stdout, long + "\n")
+        r, _ = self.engine([long], ["PASS"], brief=BRIEF.replace("## Constraints\n", "## Constraints\n- max words: 9\n"))
+        self.assertEqual((r.returncode, r.stdout), (1, ""))
 
     def test_thin_brief_never_reaches_the_model(self):
         r, calls = self.engine([GOOD], ["PASS"], brief="## Reader\nA parent\n## Facts\n<!-- none -->\n")

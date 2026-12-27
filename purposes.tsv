@@ -1,26 +1,26 @@
-purpose	lines	words	chars	recipe
-headline	1	12	70	Stop the right reader and earn the next line. Name them, their problem or the one result, in words they would use. Clear beats clever. Must make sense with the picture and logo hidden.
-subhead	2	28	170	Answer the headline: what this is, who it is for, and the one fact that makes the headline believable. One fact only. Specs, price and returns have their own slots.
-button	1	5	28	Say what happens on press: verb plus object, true to the next screen. Clear beats voice. Function slot: skip the swap test.
-product-card	3	24	140	Help someone choose between neighbours in a grid. Line 1 what it is, line 2 what sets it apart from the item beside it, line 3 the deciding fact.
-product-description	0	150	900	Take a half-sold reader to a decision. Open on their situation or the deciding fact, never on 'X is a'. Turn each feature into what it changes for them. Admit the known drawback if the facts hold one. End on the fact that settles it.
-proof	3	45	280	Make one claim believable. State the claim, then the evidence with number, method, sample or source exactly as given. Offer a way to check it if the facts hold one. Never stretch the evidence.
-guarantee	2	30	180	Remove one fear at the moment of paying. Say what we do if it goes wrong, by when, and who pays. Conditions stay visible. No humour.
-objection	0	70	420	Answer one doubt. Say the doubt the way the reader would, agree with whatever is true in it, then answer with a fact. No 'great question'.
-offer	3	40	240	State what they get, what it costs, and the real reason and real end date if the facts hold them. Never imply scarcity the facts do not state.
-how-it-works	6	60	360	Remove doubt about what happens next. Three or four steps, each a verb the reader does or a thing they receive, in time order.
-error	3	35	220	Get them unstuck. What happened, whether they lost anything if the facts say, what to do now. No blame, no jokes, no brand voice flourish. Function slot: skip the swap test.
-empty-state	2	22	140	Turn a blank screen into one next step. Say what will live here, then the action.
-confirmation	4	45	280	Settle the reader after acting. Confirm what happened, what comes next and when, and how to change it. No upsell. Function slot: skip the swap test.
-form-help	1	14	90	Prevent one mistake or explain why we ask. Function slot: skip the swap test.
-email-subject	1	9	50	Earn the open honestly. The one thing inside that matters to this reader, front-loaded. No fake reply, no tease the email does not pay off.
-email-sales	0	130	800	One idea, one reader, one action. First sentence is about them. Fact, then what it means for them, then the action on its own last line. No subject line in the output.
-email-letter	0	320	1900	Keep a relationship. Teach or tell one true thing worth reading if they never buy. Mention the product only where it belongs. No subject line in the output.
-cart-reminder	0	60	360	Help someone finish. Name what they left, answer the likeliest doubt with one fact, give the way back. No guilt, no countdown.
-message	3	35	220	A chat or SMS message they allowed us to send. Useful in the first six words. One action. Reads like a person typed it.
-ad	5	65	400	Call out one reader, show one reason with proof, ask for one action. Match what they will see after the click.
-hook	1	14	90	The first spoken or on-screen line of a video. A concrete moment, number or question this reader recognises as theirs. Sayable in one breath. The video must pay it off.
-caption	0	90	550	Add what the picture cannot show: what happened outside the frame, a second sense, why it matters. Do not describe the picture.
-about	0	170	1000	Say who we are through what we do for the reader. Facts and scenes, no mission language.
-page-title	1	10	55	Match what the reader searched. Key words first.
-meta-description	1	26	150	Say what the page answers and one fact that makes it worth the click. Aim for 100 to 150 characters.
+purpose	lines	words	chars	job
+headline	1	12	70	Stop the right reader and earn the next line. It must make sense with the picture and logo hidden.
+subhead	2	28	170	Pay off the headline: make clear what this is and give the one reason to believe it. Price, specs and returns have their own slots.
+button	1	5	28	Say what happens on press, true to the next screen.
+product-card	3	24	140	Help someone choose between neighbours in a grid: what this is and what decides it.
+product-description	0	150	900	Take a half-sold reader to a decision. Settle what they still doubt with the facts that matter to them, and leave the rest to the spec list.
+proof	3	45	280	Make one claim believable, with the evidence exactly as given and no stretching.
+guarantee	2	30	180	Remove one fear at the moment of paying: what we do if it goes wrong, by when, who pays. Conditions stay visible.
+objection	0	70	420	Answer one doubt the way the reader would voice it. Grant what is true in it first.
+offer	3	40	240	Make clear what they get, what it costs and any real reason or date to act.
+how-it-works	6	60	360	Remove doubt about what happens next, in time order.
+error	3	35	220	Get them unstuck: what happened, what was not lost, what to do now.
+empty-state	2	22	140	Turn a blank screen into one next step.
+confirmation	4	45	280	Settle the reader after acting: what happened, what comes next, how to change it. Not a place to sell.
+form-help	1	14	90	Prevent one mistake, or explain why we ask.
+email-subject	1	9	50	Earn the open honestly. The email must pay it off.
+email-sales	0	130	800	Move one reader to one action with one idea. Body only, no subject line.
+email-letter	0	320	1900	Keep a relationship: something worth reading even if they never buy. Body only, no subject line.
+cart-reminder	0	60	360	Help someone finish what they started by settling the likeliest doubt. No guilt.
+message	3	35	220	A chat or SMS message they agreed to receive. Useful at a glance, reads as if a person typed it.
+ad	5	65	400	Call out one reader, give one reason to believe, ask for one action the next page delivers.
+hook	1	14	90	The first spoken or on-screen line of a video. Make this reader stay for the next one. Sayable in one breath.
+caption	0	90	550	Add what the picture cannot show.
+about	0	170	1000	Say who we are through what we do for the reader.
+page-title	1	10	55	Match what the reader searched, key words first. Search results cut it at about 55 characters.
+meta-description	1	26	150	Say what the page answers and why it is worth the click. Search results cut it at about 150 characters.

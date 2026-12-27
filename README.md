@@ -13,23 +13,29 @@ pbpaste | ./copylint                             # check any text
 
 | Section | Holds | |
 |---|---|---|
+| Awareness | What the reader already knows, which decides how the copy opens | optional |
 | Reader, Action, Facts, Voice | Who it is for, what they should do, what is true, how it sounds | required |
 | Raw copy | A draft to rewrite | optional |
 | Samples | Writing whose voice to match | optional |
 | Constraints | `max chars: 60`, `min words: 20`, `must include: free returns`, or any rule in words | optional |
 | Product, Banned, Context | What it is, phrases never to use, what surrounds the copy | optional |
 
-`brief.example.md` shows all of them. Constraints override the purpose's default limits.
+`brief.example.md` shows all of them. Limits you set are binding. The sizes in `purposes.tsv` are only a guide.
 
 ## What happens
 
-It drafts, checks the draft with code, then has a second model call that did not write it look for reasons to reject it. It revises up to twice. If nothing passes, you get reasons on stderr and no copy. If the brief lacks facts, you get questions.
+It drafts, checks the draft with code, then has a second model call that did not write it look for reasons to reject it. Findings come in two kinds:
+
+- `BLOCK`: untrue, banned, breaks a constraint, or broken output. It must be fixed, or no copy comes out.
+- `EDIT`: it could persuade better. It gets one revision, then the copy ships with the remaining advice on stderr.
+
+If the brief lacks facts, you get questions.
 
 Needs Python 3 and one LLM command line. Nothing to install, no extra API key.
 
 ## What it does and does not guarantee
 
-Checked by code on every run: no number that is missing from the brief, no banned phrase, no broken length limit, no missing required phrase, none of the machine-writing patterns in `tells.tsv`, and no output without a reviewer's PASS.
+Checked by code on every run: no number that is missing from the brief, no banned phrase, no broken limit or missing phrase from your constraints, and no output without a reviewer's PASS. Machine-writing patterns in `tells.tsv` are flagged and get one revision.
 
 Judged by a model, so strong but not certain: unsupported claims in words, voice, clarity, whether it sounds human. A person should read claims about health, safety, money or law before they go live. The critic checks copy against the brief; it cannot know whether the brief is true.
 
@@ -64,8 +70,9 @@ Any other agent that reads `AGENTS.md` is pointed to `SKILL.md`.
 
 | File | Holds |
 |---|---|
-| `purposes.tsv` | The job and limits of each kind of copy |
+| `purposes.tsv` | The job and usual size of each kind of copy |
 | `tells.tsv` | Patterns that mark machine or lazy writing |
+| `principles.md` | What good copy does, shared by writer and reviewer |
 | `write.md`, `critic.md` | Prompts for the writer and the reviewer |
 | `SOURCES.md` | Which book each rule came from, and how conflicts were settled |
 

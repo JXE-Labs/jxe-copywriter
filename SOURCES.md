@@ -10,7 +10,7 @@ Numbers in brackets are chunk indexes in the `synth` knowledge base. Paraphrased
 | State the ordinary true thing nobody else has stated | Hopkins [17, 28] |
 | A headline picks out the right reader | Hopkins [11-13] |
 | A headline's only job is to get the next line read | Schwartz, *Breakthrough Advertising* [15] |
-| Start from what the reader already knows | Schwartz [16-22] |
+| What the reader already knows decides the opening (the five rows in `principles.md`) | Schwartz [16-22] |
 | Start from what the reader already accepts, then bridge to the claim | Schwartz [97-101] |
 | One fully believed claim beats many half-believed ones | Schwartz [98] |
 | Ask what the reader must believe in order to act | *Simple Marketing for Smart People* [28, 52-54] |
@@ -44,6 +44,6 @@ Numbers in brackets are chunk indexes in the `synth` knowledge base. Paraphrased
 
 ## Not from a book
 
-Limits in `purposes.tsv`, other than the title and description, are working defaults. The patterns in `tells.tsv` come from common machine-writing habits and from baseline samples taken before this tool was written. In those samples a brief with facts led to crammed subheads, jokes in payment errors and claims the facts did not support; a brief without facts led to invented benefits and the same headline three times out of three.
+Sizes in `purposes.tsv`, other than the title and description, are working defaults, so they advise and never block. The patterns in `tells.tsv` come from common machine-writing habits and from baseline samples taken before this tool was written. In those samples a brief with facts led to crammed subheads, jokes in payment errors and claims the facts did not support; a brief without facts led to invented benefits and the same headline three times out of three.
 
 Read closely: Hopkins, Handley, Schwartz on headlines and belief, Miller on problems, plans and calls to action. Read by targeted search: the rest. *The Culture Map* and *We Are Like That Only* were searched too, and led to one choice: market and language belong in the brief, not in the tool.

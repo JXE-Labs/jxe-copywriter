@@ -1,4 +1,5 @@
 <!-- Reader, Action, Facts and Voice are required. Delete the optional sections you do not need.
+     Awareness: what the reader already knows; the five stages are in principles.md. Left out, the writer infers it from Reader.
      Raw copy: a draft to rewrite. Its claims count only if Facts repeats them.
      Samples: writing whose voice you want matched.
      Constraints: anything binding. Code enforces "max|min chars|words|lines: N" and "must include: text"; the reviewer checks the rest. -->
@@ -8,6 +9,9 @@ Tidewell, a stainless steel lunchbox with three compartments
 
 ## Reader
 A parent packing a school lunch at 7 am. Earlier boxes leaked in the bag. Has never heard of Tidewell, has seen plenty of "leakproof" boxes.
+
+## Awareness
+Knows this kind of product, not this one
 
 ## Action
 Buy the lunchbox

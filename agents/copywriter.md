@@ -4,4 +4,4 @@ description: Writes and reviews customer-facing copy from a brief, one purpose a
 mode: subagent
 ---
 
-Load the `jxe-copywriter` skill and follow it. Return the passed copy for each slot with its purpose, then any questions the brief left open. Never return copy that did not pass without saying so.
+Load the `jxe-copywriter` skill and follow it. Return the passed copy for each slot with its purpose, then any `EDIT` advice worth acting on and any questions the brief left open. Never return blocked copy without saying it is blocked.

@@ -4,13 +4,15 @@
 usage: copywriter PURPOSE < brief.md > copy.txt
        copywriter -l                               list purposes
 
-Drafts, lints and has a second, fresh model call review the draft; revises up to twice.
-Copy reaches stdout only when both checks pass. Everything else goes to stderr.
+Drafts, checks with copylint, then has a fresh model call review the draft.
+BLOCK findings (untrue, banned, breaks a constraint) are revised until gone, or no copy comes out.
+EDIT findings (could persuade better) get one revision, then the copy ships with what remains noted.
+Copy alone goes to stdout. Findings and questions go to stderr.
 
 COPY_LLM  command that reads a prompt on stdin and prints the reply
           (default: claude, with your settings, tools and memory switched off)
 
-Exit 0 copy written, 1 no draft passed, 2 bad usage or engine failure, 3 the brief lacks facts.
+Exit 0 copy written, 1 every draft was blocked, 2 bad usage or engine failure, 3 the brief lacks facts.
 """
 import importlib.machinery
 import importlib.util
@@ -21,7 +23,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SECTIONS = {"product", "reader", "action", "facts", "voice", "raw copy", "samples", "constraints", "banned", "context"}
+SECTIONS = {"product", "reader", "awareness", "action", "facts", "voice", "raw copy", "samples", "constraints", "banned", "context"}
 DRAFTS = 3
 CLAUDE = 'claude -p --safe-mode --tools "" --no-session-persistence --system-prompt "Follow the instructions in the message. Reply with only what they ask for."'
 
@@ -47,12 +49,28 @@ def ask(prompt):
     return r.stdout.strip()
 
 
+def review(draft, purpose, brief, critic):
+    """Return (blocks, edits) as printable lines. An unclear review blocks."""
+    blocks, edits = [], []
+    for level, _, rule, text, fix in copylint.lint(draft, purpose, brief):
+        (blocks if level == "BLOCK" else edits).append(f'{level}: "{text}" | {rule} | {fix}')
+    if blocks:
+        return blocks, edits
+    reply = ask(f"{critic}\n<copy>\n{draft}\n</copy>\n")
+    lines = [l.strip(" -*") for l in reply.splitlines() if l.strip()]
+    blocks = [l for l in lines if l.startswith("BLOCK:")]
+    edits += [l for l in lines if l.startswith("EDIT:")]
+    if not blocks and lines[-1] != "PASS":
+        blocks = [f"BLOCK: the review gave no clear PASS | {reply}"]
+    return blocks, edits
+
+
 def main():
     purposes = copylint.table("purposes.tsv")
     args = sys.argv[1:]
     if args == ["-l"]:
         for name, p in purposes.items():
-            print(f"{name}\t{p['recipe']}")
+            print(f"{name}\t{p['job']}")
         return
     if len(args) != 1 or args[0] in ("-h", "--help"):
         print(__doc__, file=sys.stdout if args else sys.stderr)
@@ -69,26 +87,46 @@ def main():
     if missing:
         die(3, "the brief needs a filled section for: " + ", ".join(f"## {s.title()}" for s in missing))
 
-    limits = ", ".join(f"{kind} {n} {unit}" for (kind, unit), n in copylint.limits(name, have).items())
-    job = f"\n\n<purpose name=\"{name}\" limits=\"{limits}\">\n{p['recipe']}\n</purpose>\n\n<brief>\n{brief.strip()}\n</brief>\n"
-    write, critic = ((HERE / f).read_text(encoding="utf-8") + job for f in ("write.md", "critic.md"))
+    size = {"EDIT": [], "BLOCK": []}
+    for (kind, unit), (n, level) in copylint.limits(name, have).items():
+        size[level].append(f"{kind} {n} {unit}")
+    size = "; ".join(f"{k}: {', '.join(v)}" for k, v in (("usual size", size["EDIT"]), ("binding", size["BLOCK"])) if v)
+    given = f"\n\n<purpose name=\"{name}\">\n{p['job']}\n{size}\n</purpose>\n\n<brief>\n{brief.strip()}\n</brief>\n"
+    text = {f: (HERE / f).read_text(encoding="utf-8") for f in ("principles.md", "write.md", "critic.md")}
+    write, critic = (f"{text[f]}\n<principles>\n{text['principles.md']}</principles>{given}" for f in ("write.md", "critic.md"))
 
+    safe = None
     prompt = write
     for n in range(1, DRAFTS + 1):
         draft = ask(prompt)
         if draft.startswith("NEEDS:"):
+            if safe:
+                break
             die(3, "the brief lacks facts this copy depends on\n" + draft)
-        found = copylint.lint(draft, name, brief)
-        notes = "\n".join(f'- {rule}: "{text}" ({fix})' for _, rule, text, fix in found)
-        if not found:
-            notes = ask(f"{critic}\n<copy>\n{draft}\n</copy>\n")
-            # Only an exact final PASS counts, so a rambling or cut-off review is a fail.
-            if notes.splitlines()[-1].strip() == "PASS":
-                print(draft)
-                return
-        print(f"--- draft {n} rejected by {'copylint' if found else 'critic'}\n{draft}\n\n{notes}\n", file=sys.stderr)
-        prompt = f"{write}\n<rejected-draft>\n{draft}\n</rejected-draft>\n\n<reasons>\n{notes}\n</reasons>\n\nWrite a new version that fixes every reason. Start again if the idea itself was the problem.\n"
-    die(1, f"no draft passed in {DRAFTS} tries; the reasons above usually point at the brief")
+        blocks, edits = review(draft, name, brief, critic)
+        print(f"copywriter: draft {n}: {len(blocks)} BLOCK, {len(edits)} EDIT", file=sys.stderr)
+        polished = safe is not None
+        if not blocks and (not safe or len(edits) <= len(safe[1])):
+            safe = draft, edits
+        if polished or not blocks and not edits:
+            break
+        notes = "\n".join(blocks + edits)
+        prompt = f"""{write}
+<draft>
+{draft}
+</draft>
+
+<findings>
+{notes}
+</findings>
+
+Revise the draft. Fix every BLOCK. Take an EDIT when it helps this reader and the facts allow it, and ignore any suggested wording the facts do not back. Keep what already works word for word. Write a new piece only if a finding says the opening or the idea is wrong.
+"""
+    if not safe:
+        die(1, f"every draft was blocked. The last one, NOT safe to publish:\n{draft}\n\n{notes}")
+    print(safe[0])
+    if safe[1]:
+        print("copywriter: safe to publish. Could still be better:\n" + "\n".join(safe[1]), file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -3,8 +3,9 @@
 
 usage: copylint [-p PURPOSE] [-b BRIEF] [FILE ...]     (reads stdin without FILE)
 
-One finding per line, `file:line: rule: "text" (fix)`.
-Exit 0 clean, 1 findings, 2 bad usage.
+One finding per line, `file:line: LEVEL: rule: "text" (fix)`.
+BLOCK must be fixed before publishing. EDIT is advice.
+Exit 0 nothing blocks, 1 something blocks, 2 bad usage.
 """
 import argparse
 import csv
@@ -17,6 +18,15 @@ MAX_SENTENCE = 30
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?%?")
 SOURCES = ("product", "reader", "action", "facts", "context")  # sections whose numbers may appear in copy
 LIMIT = re.compile(r"(max|min) (lines|words|chars):\s*(\d+)", re.I)
+ONES = "one two three four five six seven eight nine".split()
+TEENS = "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+# Small numbers are everyday words, so they count as figures only next to a unit of proof.
+# shortcut: hundreds and "half" or "double" are left to the critic, extend if one slips through
+SPELLED = re.compile(
+    rf"\b(?:({'|'.join(TENS)})(?:[ -]({'|'.join(ONES)}))?|({'|'.join(TEENS[1:])})"
+    rf"|({'|'.join(ONES + TEENS[:1])})(?=\s*(?:%|per ?cent\b|times\b|out of\b))"
+    rf"|(?<=out of )({'|'.join(ONES + TEENS[:1])}))\b", re.I)
 INCLUDE = re.compile(r"must include:\s*(.+)", re.I)
 
 
@@ -40,25 +50,40 @@ def straight(text):
     return text.replace("\u2019", "'").replace("\u2018", "'")
 
 
+def digits(text):
+    """Write spelled-out figures as digits, so "ninety percent" reads as "90%"."""
+    def value(m):
+        tens, one, teen, *small = (g and g.lower() for g in m.groups())
+        if tens:
+            return str(20 + 10 * TENS.index(tens) + (ONES.index(one) + 1 if one else 0))
+        return str(10 + TEENS.index(teen) if teen else (ONES + TEENS[:1]).index(small[0] or small[1]) + 1)
+    return re.sub(r"(?<=\d)\s*per ?cent\b", "%", SPELLED.sub(value, text), flags=re.I)
+
+
 def numbers(text):
-    return {n.replace(",", "") for n in NUMBER.findall(text)}
+    return {n.replace(",", "") for n in NUMBER.findall(digits(text))}
+
+
+def phrase(text):
+    """Match a banned phrase however it is spaced or hyphenated."""
+    return re.compile(r"(?<!\w)" + r"[\s-]*".join(map(re.escape, re.split(r"[\s-]+", text))) + r"(?!\w)", re.I)
 
 
 def limits(purpose, brief):
-    """{(max|min, unit): n} from the purpose, overridden by the brief's constraints."""
+    """{(max|min, unit): (n, level)}: the purpose suggests a size, the brief's constraints bind."""
     row = table("purposes.tsv")[purpose] if purpose else {}
-    out = {("max", u): int(row[u]) for u in ("lines", "words", "chars") if int(row.get(u, 0))}
+    out = {("max", u): (int(row[u]), "EDIT") for u in ("lines", "words", "chars") if int(row.get(u, 0))}
     for b in bullets(brief.get("constraints", "")):
         if m := LIMIT.fullmatch(b):
-            out[m[1].lower(), m[2].lower()] = int(m[3])
+            out[m[1].lower(), m[2].lower()] = (int(m[3]), "BLOCK")
     return out
 
 
 def lint(text, purpose=None, brief=None):
-    """Return [(line, rule, found, fix)]."""
+    """Return [(level, line, rule, found, fix)]."""
     text = straight(text).strip()
     if not text:
-        return [(1, "empty", "", "write something")]
+        return [("BLOCK", 1, "empty", "", "write something")]
     out = []
     has_brief = brief is not None
     brief = sections(straight(brief or ""))
@@ -72,29 +97,27 @@ def lint(text, purpose=None, brief=None):
                 # Product names and quoted reviews in the facts may use these words.
                 if m[0].strip().lower() in facts and m[0].strip():
                     continue
-                out.append((i, rule, m[0].strip(), row["fix"]))
+                out.append((row["level"], i, rule, m[0].strip(), row["fix"]))
         for s in re.split(r"(?<=[.!?])\s+", line):
             if len(s.split()) > MAX_SENTENCE:
-                out.append((i, "long-sentence", " ".join(s.split()[:6]) + "...", f"split it, {MAX_SENTENCE} words at most"))
+                out.append(("EDIT", i, "long-sentence", " ".join(s.split()[:6]) + "...", f"split it, {MAX_SENTENCE} words at most"))
         if has_brief:
-            for phrase in bullets(brief.get("banned", "")):
-                words = r"\s+".join(map(re.escape, phrase.split()))
-                if re.search(rf"(?<!\w){words}(?!\w)", line, re.I):
-                    out.append((i, "banned", phrase, "the brief bans this phrase"))
+            for banned in bullets(brief.get("banned", "")):
+                if phrase(banned).search(line):
+                    out.append(("BLOCK", i, "banned", banned, "the brief bans this phrase"))
             known = numbers(" ".join(brief.get(s, "") for s in SOURCES))
-            # shortcut: digits only, spelled-out numbers are left to the critic; add a word map if one slips through
-            for n in NUMBER.findall(re.sub(r"^\s*\d+[.)]\s", "", line)):
+            for n in NUMBER.findall(digits(re.sub(r"^\s*\d+[.)]\s", "", line))):
                 if n.replace(",", "") not in known:
-                    out.append((i, "unknown-number", n, "not in the brief, so it cannot be in the copy"))
+                    out.append(("BLOCK", i, "unknown-number", n, "not in the brief, so it cannot be in the copy"))
 
     for b in bullets(brief.get("constraints", "")):
         m = INCLUDE.fullmatch(b)
         if m and " ".join(m[1].strip("\"'").lower().split()) not in " ".join(text.lower().split()):
-            out.append((1, "missing", m[1], "the brief says it must be included"))
+            out.append(("BLOCK", 1, "missing", m[1], "the brief says it must be included"))
     size = {"lines": sum(1 for l in lines if l.strip()), "words": len(text.split()), "chars": len(text)}
-    for (kind, unit), n in limits(purpose, brief).items():
+    for (kind, unit), (n, level) in limits(purpose, brief).items():
         if size[unit] > n if kind == "max" else size[unit] < n:
-            out.append((1, "too-long" if kind == "max" else "too-short", f"{size[unit]} {unit}", f"{kind} is {n}"))
+            out.append((level, 1, "too-long" if kind == "max" else "too-short", f"{size[unit]} {unit}", f"{kind} is {n}"))
     return out
 
 
@@ -109,9 +132,9 @@ def main():
         brief = Path(a.brief).read_text(encoding="utf-8") if a.brief else None
         for name in a.files:
             text = sys.stdin.read() if name == "-" else Path(name).read_text(encoding="utf-8")
-            for line, rule, found, fix in lint(text, a.purpose, brief):
-                bad = True
-                print(f'{name}:{line}: {rule}: "{found}" ({fix})')
+            for level, line, rule, found, fix in lint(text, a.purpose, brief):
+                bad |= level == "BLOCK"
+                print(f'{name}:{line}: {level}: {rule}: "{found}" ({fix})')
     except (OSError, UnicodeDecodeError) as e:
         sys.exit(print(f"copylint: {e}", file=sys.stderr) or 2)
     sys.exit(bad)

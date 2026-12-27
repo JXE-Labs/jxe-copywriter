@@ -5,32 +5,36 @@ description: Use when writing, rewriting or reviewing words a customer will read
 
 # Copywriter
 
-One brief in, one piece of copy out. Code decides whether it ships, not the writer.
+One brief in, one piece of copy out. Truth is enforced. Everything else is judged by the principles in `principles.md`. Read that page first: it explains every finding you will get back.
 
 Commands live beside this file. Run them by full path.
 
 ## Steps
 
-1. **Pick the purpose.** `copywriter -l` lists them. One slot is one purpose: a hero is `headline`, then `subhead`, then `button`.
-2. **Write the brief** in the shape of `brief.example.md`. Copy facts across word for word from what the user gave you. Put a draft to improve under `## Raw copy`, writing whose voice to match under `## Samples`, and every requirement under `## Constraints`. Put anything already written for the same page under `## Context`, so the slots do not repeat each other.
-3. **Run it.** `copywriter PURPOSE < brief.md`. It takes one to three minutes, so run separate slots in parallel.
+1. **Pick the purpose.** `copywriter -l` lists them with the job each one does. One slot is one purpose: a hero is `headline`, then `subhead`, then `button`.
+2. **Write the brief** in the shape of `brief.example.md`.
+   - `Reader`, `Awareness`: who they are and what they already know. This decides how the copy opens, so it matters most.
+   - `Facts`: word for word from the user or their files, with sources and limits.
+   - `Raw copy`, `Samples`, `Constraints`, `Banned`: whatever the user gave you.
+   - `Context`: copy already written for the same page, so slots carry on from each other.
+3. **Run it.** `copywriter PURPOSE < brief.md`. Allow up to three minutes. Independent slots can run in parallel; a subhead needs its headline first.
 4. **Act on the exit code.**
 
 | Exit | Meaning | Do |
 |---|---|---|
-| 0 | Passed | Deliver stdout unchanged |
-| 1 | No draft passed | Read the reasons on stderr, fix the brief, run again |
+| 0 | Safe to publish, copy on stdout | Use it. Any `EDIT` lines on stderr are advice: weigh them against the principles, and pass on the ones that matter |
+| 1 | Every draft was blocked | Read the `BLOCK` lines. Usually a fact is missing or two constraints clash. Fix the brief, run again |
 | 2 | Usage or engine failure | Fix the command or `COPY_LLM` |
-| 3 | Facts missing | Put the printed questions to the user |
+| 3 | Facts missing | Look for the answer in the user's files, then ask the user |
 
-Missing facts come from the user. A number, result, review or policy you supplied yourself is a false claim with their name on it.
+Facts come from the user or their files. A number, result, review or policy you supplied yourself is a false claim with their name on it.
 
-If you edit passed copy by hand, run `copylint -p PURPOSE -b brief.md FILE` on it again.
+If you edit the copy by hand, run `copylint -p PURPOSE -b brief.md FILE` on it again.
 
 ## Reviewing existing copy
 
-Run `copylint` on it, then judge it with `critic.md` in a fresh context that did not write it.
+Run `copylint` on it, then apply `critic.md` with `principles.md` in a fresh context that did not write it.
 
 ## No engine available
 
-Follow `write.md`, run `copylint`, then have a fresh context apply `critic.md`. If you cannot get a fresh context, say the copy had no independent review.
+Follow `write.md` with `principles.md`, run `copylint`, then have a fresh context apply `critic.md`. If you cannot get a fresh context, say the copy had no independent review.
