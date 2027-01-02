@@ -3,10 +3,10 @@
 A copywriter that works like a UNIX filter: brief in, copy out.
 
 ```bash
-./copywriter headline < brief.example.md > headline.txt
-./copywriter -l                                  # the 25 purposes
-./copylint -p headline -b brief.example.md headline.txt
-pbpaste | ./copylint                             # check any text
+uv run ./copywriter headline < brief.example.md > headline.txt
+uv run ./copywriter -l                           # the 25 purposes
+uv run ./copylint -p headline -b brief.example.md headline.txt
+pbpaste | uv run ./copylint                      # check any text
 ```
 
 ## What goes in
@@ -33,11 +33,11 @@ It drafts, checks the draft with code, then has a second model call that did not
 
 If the brief lacks facts, you get questions.
 
-Needs Python 3 and one LLM command line. Nothing to install, no extra API key.
+Needs `uv` (Python 3 + `textstat`) and one LLM command line. No extra API key.
 
 ## What it does and does not guarantee
 
-Checked by code on every run: no number that is missing from the brief, no banned phrase, no broken limit or missing phrase from your constraints, and no output without a reviewer's PASS. Machine-writing patterns in `tells.tsv` are flagged and get one revision.
+Checked by code on every run: no number that is missing from the brief, no banned phrase, no broken limit or missing phrase from your constraints, Grade 7 or below on both Flesch-Kincaid and ARI (`textstat`), and no output without a reviewer's PASS. Machine-writing patterns in `tells.tsv` are flagged and get one revision.
 
 Judged by a model, so strong but not certain: unsupported claims in words, voice, clarity, whether it sounds human. A person should read claims about health, safety, money or law before they go live. The critic checks copy against the brief; it cannot know whether the brief is true.
 
@@ -78,4 +78,4 @@ Any other agent that reads `AGENTS.md` is pointed to `SKILL.md`.
 | `write.md`, `critic.md` | Prompts for the writer and the reviewer |
 | `SOURCES.md` | Which book each rule came from, and how conflicts were settled |
 
-Tests: `python3 test_copy.py`
+Tests: `uv run python3 test_copy.py`
