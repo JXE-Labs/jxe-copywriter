@@ -38,8 +38,9 @@ class Lint(unittest.TestCase):
             "empty-superlative": "The best lunchbox.", "shouting": "BUY THIS NOW, LAST CALL", "label": "**Headline:** Lunch",
             "markup": "**Lunch**", "placeholder": "Rated [score] by parents.", "banned": "A Leakproof box.",
             "unknown-number": "Holds 900 ml.", "long-sentence": "word " * 31 + ".", "empty": " \n",
+            "grade-level": "Comprehensive methodological frameworks facilitate organizational transformation.",
         }
-        blocking = {"label", "markup", "placeholder", "fake-urgency", "banned", "unknown-number", "empty"}
+        blocking = {"label", "markup", "placeholder", "fake-urgency", "banned", "unknown-number", "empty", "grade-level"}
         for rule, text in cases.items():
             code, out = lint(text)
             level = "BLOCK" if rule in blocking else "EDIT"
@@ -52,7 +53,7 @@ class Lint(unittest.TestCase):
             self.assertIn("BLOCK: banned", lint(text, brief=b)[1], text)
         for text in ("Ninety percent agreed.", "Nine out of ten agreed.", "Lasts fifteen hours.", "Ninety-nine users."):
             self.assertIn("BLOCK: unknown-number", lint(text, brief=b)[1], text)
-        for text in ("84 percent agreed.", "Eighty-four percent of thirty-two people.", "24 hours later.", "One use, ten fingers."):
+        for text in ("84 percent agreed.", "Eighty-four percent said yes. All thirty-two kids in the room had a turn.", "24 hours later.", "One use, ten fingers."):
             self.assertEqual(lint(text, brief=b), (0, ""), text)
 
     def test_ratio_does_not_pass_on_a_matching_price(self):
@@ -66,7 +67,7 @@ class Lint(unittest.TestCase):
         with tempfile.NamedTemporaryFile("w", suffix=".md") as f:
             f.write("## Facts\n- Seamless steel body\n- leakproof\n\n## Banned\n- leakproof\n- 100% safe\n")
             f.flush()
-            self.assertEqual(run("copylint", "-b", f.name, stdin="Seamless steel body.").returncode, 0)
+            self.assertEqual(run("copylint", "-b", f.name, stdin="It has a seamless steel body.").returncode, 0)
             self.assertIn("banned", run("copylint", "-b", f.name, stdin="Leakproof.").stdout)
             self.assertIn("unknown-number", run("copylint", "-b", f.name, stdin="100% steel.").stdout)
 
@@ -118,13 +119,13 @@ class Pipeline(unittest.TestCase):
 
     def test_edits_get_one_revision_then_ship_with_notes(self):
         edit = 'EDIT: "x" | dull | sharpen\nPASS'
-        r, calls = self.engine(["First.", "Second.", "Third."], [edit], brief=LINT_BRIEF)
-        self.assertEqual((r.returncode, r.stdout, len(calls)), (0, "Second.\n", 4))
+        r, calls = self.engine(["Draft one.", "Draft two.", "Draft three."], [edit], brief=LINT_BRIEF)
+        self.assertEqual((r.returncode, r.stdout, len(calls)), (0, "Draft two.\n", 4))
         self.assertIn('EDIT: "x"', r.stderr)
 
     def test_polish_that_breaks_the_truth_falls_back(self):
-        r, _ = self.engine(["First.", "Holds 900 ml.", "Third."], ['EDIT: "x" | dull | sharpen\nPASS'], brief=LINT_BRIEF)
-        self.assertEqual((r.returncode, r.stdout), (0, "First.\n"))
+        r, _ = self.engine(["Draft one.", "Holds 900 ml.", "Draft three."], ['EDIT: "x" | dull | sharpen\nPASS'], brief=LINT_BRIEF)
+        self.assertEqual((r.returncode, r.stdout), (0, "Draft one.\n"))
 
     def test_house_size_advises_and_constraint_binds(self):
         long = "Each compartment has its own silicone seal and that is the whole of the story"

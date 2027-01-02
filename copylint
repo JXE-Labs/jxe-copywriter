@@ -12,9 +12,11 @@ import csv
 import re
 import sys
 from pathlib import Path
+import textstat
 
 HERE = Path(__file__).resolve().parent
 MAX_SENTENCE = 30
+MAX_GRADE = 7
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?%?")
 SOURCES = ("product", "reader", "action", "facts", "context")  # sections whose numbers may appear in copy
 LIMIT = re.compile(r"(max|min) (lines|words|chars):\s*(\d+)", re.I)
@@ -118,6 +120,10 @@ def lint(text, purpose=None, brief=None):
     for (kind, unit), (n, level) in limits(purpose, brief).items():
         if size[unit] > n if kind == "max" else size[unit] < n:
             out.append((level, 1, "too-long" if kind == "max" else "too-short", f"{size[unit]} {unit}", f"{kind} is {n}"))
+    fk = textstat.flesch_kincaid_grade(text)
+    ari = textstat.automated_readability_index(text)
+    if fk > MAX_GRADE or ari > MAX_GRADE:
+        out.append(("BLOCK", 1, "grade-level", f"FK {fk:.1f}, ARI {ari:.1f}", f"rewrite to Grade {MAX_GRADE} or below on both"))
     return out
 
 
